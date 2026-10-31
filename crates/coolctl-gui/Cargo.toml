@@ -1,0 +1,14 @@
+[package]
+name = "coolctl-gui"
+description = "Interface gráfica do coolctl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "coolctl-gui"
+path = "src/main.rs"
+
+[dependencies]
+coolctl-core.workspace = true
+eframe.workspace = true
