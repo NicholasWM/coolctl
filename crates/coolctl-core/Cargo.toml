@@ -1,0 +1,11 @@
+[package]
+name = "coolctl-core"
+description = "Sensores (CPU/GPU), configuração e protocolo do display do DeepCool AK620 DIGITAL"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
