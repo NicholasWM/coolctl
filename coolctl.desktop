@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=coolctl
+Comment=Display do DeepCool AK620 DIGITAL
+Exec=coolctl-gui
+Icon=temperature
+Terminal=false
+Categories=Utility;System;

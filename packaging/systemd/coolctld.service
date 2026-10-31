@@ -1,0 +1,10 @@
+[Unit]
+Description=coolctl: display do DeepCool AK620 DIGITAL
+
+[Service]
+ExecStart=%h/.cargo/bin/coolctld
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
