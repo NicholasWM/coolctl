@@ -10,7 +10,9 @@ use std::time::{Duration, Instant, SystemTime};
 const RECONEXAO: Duration = Duration::from_secs(5);
 
 fn mtime_config() -> Option<SystemTime> {
-    fs::metadata(config::caminho()).and_then(|m| m.modified()).ok()
+    fs::metadata(config::caminho())
+        .and_then(|m| m.modified())
+        .ok()
 }
 
 fn main() {

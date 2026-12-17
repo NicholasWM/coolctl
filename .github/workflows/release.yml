@@ -1,0 +1,68 @@
+name: Release
+
+# Tag v<version> -> checks the tag against Cargo.toml, tests, builds a Linux x86_64
+# tarball (both binaries + udev rule + systemd unit + launcher) with SHA256SUMS and
+# publishes the GitHub Release. Uses the workflow GITHUB_TOKEN only.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)publish, e.g. v0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    # 22.04: binaries linked against glibc 2.35, run on Ubuntu 22.04+ and Debian 12+.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Tag matches Cargo.toml version
+        run: |
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          test "$TAG" = "v$VERSION" || { echo "::error::tag $TAG != v$VERSION from Cargo.toml"; exit 1; }
+
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
+
+      - name: Test and build
+        run: |
+          cargo test --workspace --locked
+          cargo build --workspace --release --locked
+
+      - name: Package
+        run: |
+          NAME="coolctl-${TAG#v}-x86_64-linux"
+          mkdir -p "dist/$NAME"
+          cp target/release/coolctld target/release/coolctl-gui "dist/$NAME/"
+          cp -r udev packaging coolctl.desktop README.md LICENSE-MIT LICENSE-APACHE "dist/$NAME/"
+          tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
+          rm -rf "dist/$NAME"
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "coolctl ${TAG#v}" --generate-notes --verify-tag
+          fi

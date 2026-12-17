@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coolctl: DeepCool AK620 DIGITAL display control for Linux</title>
+<meta name="description" content="Linux GUI and daemon to choose what the DeepCool AK620 DIGITAL cooler display shows: CPU and NVIDIA GPU temperature, usage and VRAM, in a rotation, with alarms.">
+<style>
+  :root {
+    --bg: #15171b; --panel: #1d2026; --line: #2b2f37; --text: #e6e8eb; --muted: #9aa1ab;
+    --accent: #3fd6b0; --warn: #f0a05a; --hot: #f26464;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { padding: 0 clamp(16px, 4vw, 56px); }
+  a { color: var(--accent); }
+  header { padding: 72px 0 40px; display: grid; gap: 40px;
+           grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; }
+  h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); margin: 0 0 8px; letter-spacing: -0.02em; }
+  .tag { color: var(--muted); font-size: 1.15rem; margin: 0 0 28px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none;
+         font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+  .btn.primary { background: var(--accent); color: #0d1714; border-color: var(--accent); }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid var(--line);
+          box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+
+  /* the display, drawn in CSS: 3 digits, unit, 10-segment bar */
+  .lcd { background: #0b0c0e; border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px;
+         display: inline-grid; grid-template-columns: auto auto; gap: 6px 14px; margin-bottom: 28px; }
+  .digits { font: 700 64px/1 var(--mono); color: #fff; letter-spacing: 6px; min-width: 3ch; }
+  .units { font: 600 18px/1.25 var(--mono); color: #33373e; }
+  .units .on { color: #fff; }
+  .bar { grid-column: 1 / -1; display: flex; gap: 6px; }
+  .bar i { width: 22px; height: 10px; border-radius: 2px; background: #2a2d33; }
+  .bar i.a { background: var(--accent); } .bar i.w { background: var(--warn); } .bar i.h { background: var(--hot); }
+  .lcd-label { color: var(--muted); font-size: .9rem; grid-column: 1 / -1; }
+
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 1.5rem; margin: 0 0 20px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); }
+  pre { background: #0f1114; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px;
+        overflow-x: auto; font: 14px/1.6 var(--mono); }
+  code { font-family: var(--mono); }
+  table { border-collapse: collapse; width: 100%; max-width: 640px; }
+  td, th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  .note { color: var(--muted); }
+  footer { padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  @media (max-width: 860px) { header { grid-template-columns: 1fr; padding-top: 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="lcd" aria-label="Example of the cooler display">
+        <div class="digits" id="d">52</div>
+        <div class="units"><div id="uc" class="on">°C</div><div id="uf">°F</div><div id="up">%</div></div>
+        <div class="bar" id="bar"></div>
+        <div class="lcd-label" id="lbl">CPU · temperature</div>
+      </div>
+      <h1>coolctl</h1>
+      <p class="tag">Choose what your <strong>DeepCool AK620 DIGITAL</strong> display shows, on Linux.
+        A GUI to build the screens and a small daemon that drives the display.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/NicholasWM/coolctl#install">Install</a>
+        <a class="btn" href="https://github.com/NicholasWM/coolctl">Source on GitHub</a>
+        <a class="btn" href="https://github.com/NicholasWM/coolctl/releases">Releases</a>
+      </div>
+    </div>
+    <img class="shot" src="gui.png" alt="coolctl GUI: live display preview, screen rotation, service status and sensors">
+  </header>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card"><h3>Rotation of screens</h3><p>Each screen has its own source, time on air and bar. Reorder, toggle and add screens from the GUI.</p></div>
+      <div class="card"><h3>CPU and every NVIDIA GPU</h3><p>CPU temperature or usage, and per-GPU temperature, usage or VRAM via <code>nvidia-smi</code>. Or a fixed number.</p></div>
+      <div class="card"><h3>Alarm</h3><p>The display blinks when the CPU or any GPU passes your limit, whatever screen is on air.</p></div>
+      <div class="card"><h3>Live preview</h3><p>The GUI draws the display as it is right now, plus the readings of every sensor.</p></div>
+      <div class="card"><h3>Daemon as a user service</h3><p><code>coolctld</code> is the only writer to the display and reloads the config as soon as it changes.</p></div>
+      <div class="card"><h3>No vendor app</h3><p>DeepCool's DIGITAL app only exists for Windows. This talks to the display over raw hidraw.</p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <pre><code>cargo install --git https://github.com/NicholasWM/coolctl coolctl-daemon coolctl-gui
+
+# display access for your user (group plugdev)
+sudo curl -o /etc/udev/rules.d/70-coolctl.rules \
+  https://raw.githubusercontent.com/NicholasWM/coolctl/master/udev/70-coolctl.rules
+sudo udevadm control --reload &amp;&amp; sudo udevadm trigger --action=add --subsystem-match=hidraw
+
+# daemon as a user service
+curl -o ~/.config/systemd/user/coolctld.service \
+  https://raw.githubusercontent.com/NicholasWM/coolctl/master/packaging/systemd/coolctld.service
+systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now coolctld</code></pre>
+    <p class="note">Prebuilt Linux x86_64 binaries are attached to each <a href="https://github.com/NicholasWM/coolctl/releases">release</a>.
+      Full steps, including the launcher, are in the <a href="https://github.com/NicholasWM/coolctl#install">README</a>.</p>
+  </section>
+
+  <section>
+    <h2>The display</h2>
+    <p>Three digits (0 to 999), the °C / °F / % indicators and a 10-segment bar. No text, no clock.
+       The protocol is one 64-byte output report:</p>
+    <table>
+      <tr><th>Byte</th><th>Meaning</th></tr>
+      <tr><td>0</td><td>report id <code>0x10</code></td></tr>
+      <tr><td>1</td><td>mode: <code>170</code> init, <code>19</code> °C, <code>35</code> °F, <code>76</code> %</td></tr>
+      <tr><td>2</td><td>bar, 1 to 10 segments</td></tr>
+      <tr><td>3–5</td><td>hundreds, tens, units</td></tr>
+      <tr><td>6</td><td>alarm (blink)</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <p>Supports the AK620 DIGITAL (USB <code>3633:0002</code>), the only model tested. Other AK DIGITAL coolers use the same protocol with other USB ids; adding one is a small PR.
+       The GUI and the code are in Brazilian Portuguese for now; issues and PRs in English are welcome.</p>
+    <p>The display protocol comes from the <a href="https://github.com/Nortank12/deepcool-digital-linux">deepcool-digital-linux</a> project,
+       a CLI that supports many more DeepCool devices.</p>
+  </section>
+
+  <footer>
+    MIT or Apache-2.0 · Not affiliated with or endorsed by DeepCool.
+  </footer>
+</div>
+<script>
+  // Cycles the CSS display through a small rotation, like the daemon does.
+  const screens = [
+    { v: 52, u: 'c', b: 6, l: 'CPU · temperature' },
+    { v: 40, u: 'p', b: 4, l: 'CPU · usage' },
+    { v: 84, u: 'c', b: 9, l: 'GPU 0 · temperature' },
+    { v: 95, u: 'p', b: 10, l: 'GPU 0 · VRAM' },
+  ];
+  const bar = document.getElementById('bar');
+  for (let i = 0; i < 10; i++) bar.appendChild(document.createElement('i'));
+  let n = 0;
+  function show() {
+    const s = screens[n++ % screens.length];
+    document.getElementById('d').textContent = String(s.v).padStart(3, ' ');
+    document.getElementById('lbl').textContent = s.l;
+    for (const u of ['c', 'f', 'p']) document.getElementById('u' + u).className = s.u === u ? 'on' : '';
+    [...bar.children].forEach((el, i) => el.className = i < s.b ? (i < 6 ? 'a' : i < 8 ? 'w' : 'h') : '');
+  }
+  show();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(show, 2500);
+</script>
+</body>
+</html>

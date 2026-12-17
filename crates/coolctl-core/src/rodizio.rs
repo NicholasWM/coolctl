@@ -70,7 +70,9 @@ pub fn quadro(cfg: &Config, tela: &crate::Tela, l: &Leituras) -> Option<Quadro> 
 /// GPU quente pisca o display mesmo durante a tela da CPU.
 pub fn em_alarme(cfg: &Config, l: &Leituras) -> bool {
     let cpu = cfg.alarme_cpu.is_some_and(|lim| l.cpu_temp >= lim as f32);
-    let gpu = cfg.alarme_gpu.is_some_and(|lim| l.gpus.iter().any(|g| g.temp >= lim as f32));
+    let gpu = cfg
+        .alarme_gpu
+        .is_some_and(|lim| l.gpus.iter().any(|g| g.temp >= lim as f32));
     cpu || gpu
 }
 
@@ -115,14 +117,23 @@ mod tests {
         Leituras {
             cpu_temp: 51.4,
             cpu_uso: 33.0,
-            gpus: vec![Gpu { nome: "A5000".into(), temp: 86.0, uso: 97.0, vram: 50.0 }],
+            gpus: vec![Gpu {
+                nome: "A5000".into(),
+                temp: 86.0,
+                uso: 97.0,
+                vram: 50.0,
+            }],
         }
     }
 
     #[test]
     fn gpu_ausente_sai_do_rodizio() {
         let cfg = Config::default();
-        let gpu1 = cfg.telas.iter().find(|t| t.fonte == Fonte::GpuTemp { gpu: 1 }).unwrap();
+        let gpu1 = cfg
+            .telas
+            .iter()
+            .find(|t| t.fonte == Fonte::GpuTemp { gpu: 1 })
+            .unwrap();
         assert!(quadro(&cfg, gpu1, &leituras()).is_none());
     }
 
@@ -130,7 +141,10 @@ mod tests {
     fn alarme_de_gpu_vale_na_tela_da_cpu() {
         let cfg = Config::default();
         let q = quadro(&cfg, &Tela::nova(Fonte::CpuTemp), &leituras()).unwrap();
-        assert_eq!((q.valor, q.unidade, q.barra, q.alarme), (51, Unidade::Celsius, 3, true));
+        assert_eq!(
+            (q.valor, q.unidade, q.barra, q.alarme),
+            (51, Unidade::Celsius, 3, true)
+        );
     }
 
     #[test]
@@ -139,7 +153,9 @@ mod tests {
         let l = leituras();
         let t0 = Instant::now();
         let mut r = Rodizio::default();
-        let seq: Vec<_> = (0..4).map(|n| r.atual(&cfg, &l, t0 + Duration::from_secs(4 * n)).unwrap()).collect();
+        let seq: Vec<_> = (0..4)
+            .map(|n| r.atual(&cfg, &l, t0 + Duration::from_secs(4 * n)).unwrap())
+            .collect();
         // CPU °C, CPU %, GPU0 °C, GPU0 % — a GPU 1 não existe nas leituras
         assert_eq!(seq, vec![0, 1, 2, 3]);
         assert_eq!(r.atual(&cfg, &l, t0 + Duration::from_secs(16)), Some(0));

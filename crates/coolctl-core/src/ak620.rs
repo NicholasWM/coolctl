@@ -20,18 +20,23 @@ pub struct Ak620 {
 
 /// Procura o hidraw do AK620 pelo `HID_ID` do uevent.
 pub fn localizar() -> Option<PathBuf> {
-    fs::read_dir("/sys/class/hidraw").ok()?.flatten().find_map(|e| {
-        let uevent = fs::read_to_string(e.path().join("device/uevent")).ok()?;
-        uevent
-            .to_uppercase()
-            .contains(HID_ID)
-            .then(|| PathBuf::from("/dev").join(e.file_name()))
-    })
+    fs::read_dir("/sys/class/hidraw")
+        .ok()?
+        .flatten()
+        .find_map(|e| {
+            let uevent = fs::read_to_string(e.path().join("device/uevent")).ok()?;
+            uevent
+                .to_uppercase()
+                .contains(HID_ID)
+                .then(|| PathBuf::from("/dev").join(e.file_name()))
+        })
 }
 
 impl Ak620 {
     pub fn abrir() -> io::Result<Ak620> {
-        let caminho = localizar().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "AK620 não encontrado no USB"))?;
+        let caminho = localizar().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::NotFound, "AK620 não encontrado no USB")
+        })?;
         let arquivo = OpenOptions::new().write(true).open(&caminho)?;
         let mut ak = Ak620 { arquivo, caminho };
         let mut init = [0u8; 64];
@@ -69,7 +74,12 @@ mod tests {
 
     #[test]
     fn pacote_de_temperatura() {
-        let q = Quadro { unidade: Unidade::Celsius, valor: 51, barra: 9, alarme: false };
+        let q = Quadro {
+            unidade: Unidade::Celsius,
+            valor: 51,
+            barra: 9,
+            alarme: false,
+        };
         assert_eq!(&pacote(&q)[..7], &[0x10, 0x13, 9, 0, 5, 1, 0]);
     }
 }

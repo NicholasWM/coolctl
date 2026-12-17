@@ -4,7 +4,15 @@ Linux control for the **DeepCool AK620 DIGITAL** CPU cooler display (USB `3633:0
 
 The vendor app (DeepCool DIGITAL) only exists for Windows. The display protocol follows the open source [deepcool-digital-linux](https://github.com/Nortank12/deepcool-digital-linux) project (`src/devices/ak_series.rs`).
 
-> Not affiliated with or endorsed by DeepCool. The UI and messages are in Brazilian Portuguese for now.
+> Not affiliated with or endorsed by DeepCool. The UI, messages and code identifiers are in Brazilian Portuguese for now; issues and PRs in English are welcome.
+
+**Project page:** https://nicholaswm.github.io/coolctl/
+
+![coolctl GUI](docs/gui.png)
+
+## Supported hardware
+
+Only the **AK620 DIGITAL** (USB `3633:0002`) is supported and tested. Other AK DIGITAL coolers use the same protocol with other USB ids; adding one is a small PR. CPU sensors come from `coretemp` (Intel) and GPU sensors from `nvidia-smi` (NVIDIA only).
 
 ## What it does
 
@@ -30,6 +38,8 @@ The display has 3 digits (0 to 999) and the °C / °F / % indicators: no text, n
 The daemon publishes its state in `$XDG_RUNTIME_DIR/coolctl/status.json`; the GUI only reads it.
 
 ## Install
+
+Prebuilt Linux x86_64 binaries are attached to each [release](https://github.com/NicholasWM/coolctl/releases). From source:
 
 ```sh
 cargo install --path crates/coolctl-daemon
