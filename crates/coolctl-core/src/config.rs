@@ -67,7 +67,12 @@ fn barra_auto() -> Barra {
 
 impl Tela {
     pub fn nova(fonte: Fonte) -> Self {
-        Tela { fonte, segundos: padrao_segundos(), ativa: true, barra: Barra::Auto }
+        Tela {
+            fonte,
+            segundos: padrao_segundos(),
+            ativa: true,
+            barra: Barra::Auto,
+        }
     }
 }
 
@@ -104,7 +109,9 @@ impl Default for Config {
 pub fn caminho() -> PathBuf {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"));
+        .unwrap_or_else(|| {
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config")
+        });
     base.join("coolctl").join("config.toml")
 }
 
@@ -112,7 +119,9 @@ impl Config {
     /// Lê a configuração; arquivo ausente devolve o padrão, arquivo inválido é erro.
     pub fn carregar() -> io::Result<Config> {
         match fs::read_to_string(caminho()) {
-            Ok(texto) => toml::from_str(&texto).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e)),
+            Ok(texto) => {
+                toml::from_str(&texto).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+            }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Config::default()),
             Err(e) => Err(e),
         }
@@ -122,7 +131,8 @@ impl Config {
     pub fn salvar(&self) -> io::Result<()> {
         let destino = caminho();
         fs::create_dir_all(destino.parent().unwrap())?;
-        let texto = toml::to_string_pretty(self).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        let texto = toml::to_string_pretty(self)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         let tmp = destino.with_extension("toml.tmp");
         fs::write(&tmp, texto)?;
         fs::rename(tmp, destino)
@@ -136,7 +146,13 @@ mod tests {
     #[test]
     fn ida_e_volta_em_toml() {
         let mut cfg = Config::default();
-        cfg.telas.push(Tela { barra: Barra::Fixa { segmentos: 5 }, ..Tela::nova(Fonte::Fixo { valor: 42, unidade: Unidade::Porcento }) });
+        cfg.telas.push(Tela {
+            barra: Barra::Fixa { segmentos: 5 },
+            ..Tela::nova(Fonte::Fixo {
+                valor: 42,
+                unidade: Unidade::Porcento,
+            })
+        });
         let texto = toml::to_string_pretty(&cfg).unwrap();
         assert_eq!(toml::from_str::<Config>(&texto).unwrap(), cfg);
     }

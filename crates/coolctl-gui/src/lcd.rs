@@ -20,7 +20,8 @@ pub fn mostrar(ui: &mut Ui, quadro: Option<&Quadro>) {
     // alarme pisca 2x por segundo, como no aparelho
     let piscando = quadro.is_some_and(|q| q.alarme) && (ui.input(|i| i.time) * 2.0) as i64 % 2 == 0;
     if quadro.is_some_and(|q| q.alarme) {
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(250));
     }
 
     let area = rect.shrink(rect.width() * 0.07);
@@ -39,7 +40,11 @@ pub fn mostrar(ui: &mut Ui, quadro: Option<&Quadro>) {
 
     // unidades à direita dos dígitos
     let x_un = area.left() + 3.0 * (larg_dig + espaco);
-    let unidades = [(Unidade::Celsius, "°C"), (Unidade::Fahrenheit, "°F"), (Unidade::Porcento, "%")];
+    let unidades = [
+        (Unidade::Celsius, "°C"),
+        (Unidade::Fahrenheit, "°F"),
+        (Unidade::Porcento, "%"),
+    ];
     for (n, (u, txt)) in unidades.iter().enumerate() {
         let on = quadro.is_some_and(|q| q.unidade == *u) && !piscando;
         p.text(
@@ -57,7 +62,10 @@ pub fn mostrar(ui: &mut Ui, quadro: Option<&Quadro>) {
     let w = total / 10.0;
     for s in 0..10u8 {
         let on = quadro.is_some_and(|q| s < q.barra);
-        let r = Rect::from_min_size(pos2(area.left() + s as f32 * w, y), vec2(w * 0.8, area.height() * 0.11));
+        let r = Rect::from_min_size(
+            pos2(area.left() + s as f32 * w, y),
+            vec2(w * 0.8, area.height() * 0.11),
+        );
         let cor = if !on {
             APAGADO
         } else if s >= 8 {
@@ -87,17 +95,22 @@ fn desenhar_digito(p: &egui::Painter, r: Rect, segs: u8) {
     let (l, rr, top, bot) = (r.left(), r.right(), r.top(), r.bottom());
     let meio = r.center().y;
     let horiz = |y: f32| Rect::from_min_max(pos2(l + t, y - t / 2.0), pos2(rr - t, y + t / 2.0));
-    let vert = |x: f32, y0: f32, y1: f32| Rect::from_min_max(pos2(x - t / 2.0, y0 + t * 0.6), pos2(x + t / 2.0, y1 - t * 0.6));
+    let vert = |x: f32, y0: f32, y1: f32| {
+        Rect::from_min_max(
+            pos2(x - t / 2.0, y0 + t * 0.6),
+            pos2(x + t / 2.0, y1 - t * 0.6),
+        )
+    };
     let x_esq = l + t / 2.0;
     let x_dir = rr - t / 2.0;
     let segmentos = [
-        horiz(top + t / 2.0),         // a
-        vert(x_dir, top, meio),       // b
-        vert(x_dir, meio, bot),       // c
-        horiz(bot - t / 2.0),         // d
-        vert(x_esq, meio, bot),       // e
-        vert(x_esq, top, meio),       // f
-        horiz(meio),                  // g
+        horiz(top + t / 2.0),   // a
+        vert(x_dir, top, meio), // b
+        vert(x_dir, meio, bot), // c
+        horiz(bot - t / 2.0),   // d
+        vert(x_esq, meio, bot), // e
+        vert(x_esq, top, meio), // f
+        horiz(meio),            // g
     ];
     for (i, s) in segmentos.iter().enumerate() {
         let cor = if segs & (1 << i) != 0 { ACESO } else { APAGADO };

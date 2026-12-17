@@ -33,30 +33,48 @@ impl Default for Amostrador {
 
 impl Amostrador {
     pub fn new() -> Self {
-        Amostrador { sensor: sensor_coretemp(), anterior: tempos_cpu() }
+        Amostrador {
+            sensor: sensor_coretemp(),
+            anterior: tempos_cpu(),
+        }
     }
 
     pub fn ler(&mut self) -> Leituras {
         let (total, ocioso) = tempos_cpu();
-        let (dt, di) = (total.saturating_sub(self.anterior.0), ocioso.saturating_sub(self.anterior.1));
+        let (dt, di) = (
+            total.saturating_sub(self.anterior.0),
+            ocioso.saturating_sub(self.anterior.1),
+        );
         self.anterior = (total, ocioso);
-        let cpu_uso = if dt == 0 { 0.0 } else { 100.0 * (dt - di) as f32 / dt as f32 };
+        let cpu_uso = if dt == 0 {
+            0.0
+        } else {
+            100.0 * (dt - di) as f32 / dt as f32
+        };
         let cpu_temp = self
             .sensor
             .as_ref()
             .and_then(|p| fs::read_to_string(p).ok())
             .and_then(|s| s.trim().parse::<f32>().ok())
             .map_or(0.0, |m| m / 1000.0);
-        Leituras { cpu_temp, cpu_uso, gpus: ler_gpus() }
+        Leituras {
+            cpu_temp,
+            cpu_uso,
+            gpus: ler_gpus(),
+        }
     }
 }
 
 /// `temp1` do `coretemp` é o "Package id 0".
 fn sensor_coretemp() -> Option<PathBuf> {
-    fs::read_dir("/sys/class/hwmon").ok()?.flatten().map(|e| e.path()).find_map(|d| {
-        let nome = fs::read_to_string(d.join("name")).ok()?;
-        (nome.trim() == "coretemp").then(|| d.join("temp1_input"))
-    })
+    fs::read_dir("/sys/class/hwmon")
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .find_map(|d| {
+            let nome = fs::read_to_string(d.join("name")).ok()?;
+            (nome.trim() == "coretemp").then(|| d.join("temp1_input"))
+        })
 }
 
 fn tempos_cpu() -> (u64, u64) {
@@ -81,7 +99,10 @@ fn ler_gpus() -> Vec<Gpu> {
         ])
         .output();
     let Ok(saida) = saida else { return Vec::new() };
-    String::from_utf8_lossy(&saida.stdout).lines().filter_map(linha_gpu).collect()
+    String::from_utf8_lossy(&saida.stdout)
+        .lines()
+        .filter_map(linha_gpu)
+        .collect()
 }
 
 /// Lê da direita para a esquerda: o nome é o único campo que pode ter vírgula.
@@ -92,8 +113,17 @@ fn linha_gpu(linha: &str) -> Option<Gpu> {
     let uso = partes.next()?.parse().ok()?;
     let temp = partes.next()?.parse().ok()?;
     let nome = partes.next()?.trim_start_matches("NVIDIA ").to_string();
-    let vram = if total > 0.0 { 100.0 * usada / total } else { 0.0 };
-    Some(Gpu { nome, temp, uso, vram })
+    let vram = if total > 0.0 {
+        100.0 * usada / total
+    } else {
+        0.0
+    };
+    Some(Gpu {
+        nome,
+        temp,
+        uso,
+        vram,
+    })
 }
 
 #[cfg(test)]
